@@ -265,7 +265,9 @@ def main():
     if netsimd:
         netsim, bt_port = start_netsimd(netsimd, out)
         cmdline += ' androidboot.product.vendor.sku=vmbt'
-    print('bluetooth:', f'virtual controller ({netsimd})' if netsimd else 'none', flush=True)
+    elif ('0bda', 'b851') in usb_hosts:
+        cmdline += ' androidboot.product.vendor.sku=vmbt'
+    print('bluetooth:', f'virtual controller ({netsimd})' if netsimd else ('USB hci0 (0bda:b851)' if ('0bda', 'b851') in usb_hosts else 'none'), flush=True)
     if usb_hosts: cmdline += ' firmware_class.path=/vendor/firmware'
     for arg in args.kernel_arg:
         if not re.fullmatch(r'[A-Za-z0-9_.,:=/-]+', arg): a.error(f'--kernel-arg {arg!r}: one word, no spaces or quotes')

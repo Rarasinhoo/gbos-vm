@@ -20,6 +20,10 @@ say "Guest Vulkan self-test"
 "$NDK_BIN/aarch64-linux-android35-clang" -O2 -I"$MESA_SRC/include/drm-uapi" "$ROOT/guest/guest_vulkan_probe.c" \
   -lvulkan -lnativewindow -lEGL -lGLESv2 -o "$WORK/guest/guest-vulkan-probe"
 
+say "Guest Bluetooth HCI bridge"
+"$NDK_BIN/aarch64-linux-android35-clang" -O2 "$ROOT/guest/guest_bt_hci_bridge.c" \
+  -o "$WORK/guest/guest-bt-hci-bridge"
+
 say "SELinux policy tool (runs on the Mac while the image is assembled)"
 fetch "$LIBSEPOL_URL" "$DOWNLOADS/libsepol-3.11.tar.gz" "${LIBSEPOL_SHA256:-}"
 [ -d "$WORK/src/libsepol-3.11" ] || tar -xzf "$DOWNLOADS/libsepol-3.11.tar.gz" -C "$WORK/src"

@@ -9,20 +9,34 @@ has Bluetooth when the launcher boots with androidboot.product.vendor.sku=vmbt, 
 only when it has a controller to attach. Without one, Bluetooth is absent rather than crashing.
 """
 from pathlib import Path
+import os
 R=Path(__file__).resolve().parents[1]
+GUEST=Path(os.environ.get('GOOGLEBOOK_GUEST_DIR') or str(R/'artifacts/guest'))
 SKU='vmbt'
 def apply(add,original,files):
  name='android.hardware.bluetooth@aidl-service-qti'
  # Same path as the service it replaces, so its SELinux domain and interface declaration carry over.
  add('bin/hw/'+name,(R/'artifacts/cuttlefish-bluetooth/android.hardware.bluetooth-service.cuttlefish').read_bytes(),'hal_bluetooth_default_exec',0o755)
- add(f'etc/init/{name}.rc',f'''# Cuttlefish HCI-over-serial Bluetooth service in place of the Qualcomm one.
-service vendor.bluetooth-aidl-qti /vendor/bin/hw/{name} --serial /dev/hvc0
+ add('bin/vm-bt-hci-bridge',(GUEST/'guest-bt-hci-bridge').read_bytes(),'vendor_shell_exec',0o755)
+ add(f'etc/init/{name}.rc',f'''# Cuttlefish HCI-over-serial Bluetooth service + HCI user-channel bridge for USB hci0.
+service vm-bt-hci-bridge /vendor/bin/vm-bt-hci-bridge
+    class hal
+    user root
+    group root bluetooth
+    capabilities NET_ADMIN NET_RAW CHOWN FOWNER FSETID
+    seclabel u:r:shell:s0
+    console ttyAMA0
+    disabled
+
+service vendor.bluetooth-aidl-qti /vendor/bin/hw/{name} --serial /dev/vm_hci0
     class hal
     user bluetooth
     group bluetooth
     disabled
 
 on property:ro.boot.product.vendor.sku={SKU}
+    start vm-bt-hci-bridge
+    wait /dev/vm_hci0 5
     start vendor.bluetooth-aidl-qti
 '''.encode(),'vendor_configs_file')
  for n in ['android.hardware.bluetooth.xml','android.hardware.bluetooth_le.xml']:

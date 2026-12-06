@@ -5,6 +5,10 @@
 # Nearby only look for devices over a Wi-Fi network. The card itself is renamed out of the way,
 # so Android's Ethernet service doesn't take it too. Prints VM_WIFI lines on the console.
 exec </dev/null
+if [ -d /sys/class/net/wlan0 ]; then
+  echo "VM_WIFI real wlan0 present; skipping virt_wifi"
+  exit 0
+fi
 # virt_wifi and cfg80211 come in with the ramdisk (make_mica_gpu_initrd.py)
 [ -d /sys/module/virt_wifi ] || { echo "VM_WIFI virt_wifi is not loaded"; exit 0; }
 for i in $(seq 1 30); do

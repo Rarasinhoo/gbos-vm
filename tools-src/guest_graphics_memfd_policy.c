@@ -25,6 +25,16 @@ static const struct rule rules[] = {
  {"init", "hal_wifi_default", "process", {"noatsecure"}},
  // ... and manages wlan0 over route netlink (the Qualcomm HAL it replaces never needed to)
  {"hal_wifi_default", "hal_wifi_default", "netlink_route_socket", {"create", "bind", "read", "write", "getattr", "setopt", "nlmsg_read", "nlmsg_write"}},
+ // Bluetooth HCI user-channel bridge (guest/guest_bt_hci_bridge.c) -> Cuttlefish serial HAL
+ {"shell", "vendor_shell_exec", "file", {"entrypoint", "execute", "read", "open", "getattr", "map"}},
+ {"shell", "shell", "bluetooth_socket", {"create", "bind", "read", "write", "getattr", "setopt", "getopt", "ioctl"}},
+ {"shell", "shell", "capability", {"net_raw", "chown", "fowner", "fsetid"}},
+ {"shell", "device", "dir", {"add_name", "remove_name", "write"}},
+ {"shell", "device", "lnk_file", {"create", "unlink"}},
+ {"shell", "devpts", "chr_file", {"read", "write", "open", "getattr", "ioctl", "setattr"}},
+ {"hal_bluetooth_default", "device", "lnk_file", {"read"}},
+ {"hal_bluetooth_default", "devpts", "chr_file", {"read", "write", "open", "getattr", "ioctl"}},
+ {"vendor_init", "devpts", "chr_file", {"getattr"}},
 };
 
 int main(int argc, char **argv) {
