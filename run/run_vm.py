@@ -208,6 +208,8 @@ def main():
     a.add_argument('--host-refresh', type=float, help="the Mac screen's refresh rate; picks the guest rate that paces best on it")
     a.add_argument('--refresh', type=float, help='guest refresh rate in Hz (overrides --host-refresh; default 75)')
     a.add_argument('--image', help='image folder (default WORK/image)')
+    a.add_argument('--kernel-arg', action='append', default=[], metavar='ARG',
+                   help='append to the kernel command line, e.g. loglevel=7 to see more on the serial log; repeatable')
     a.add_argument('--usb-host', action='append', default=[], metavar='VID:PID',
                    help="pass a Mac USB device straight to the guest (hex ids, e.g. 0bda:b851); repeatable")
     args = a.parse_args()
@@ -264,6 +266,10 @@ def main():
         netsim, bt_port = start_netsimd(netsimd, out)
         cmdline += ' androidboot.product.vendor.sku=vmbt'
     print('bluetooth:', f'virtual controller ({netsimd})' if netsimd else 'none', flush=True)
+    if usb_hosts: cmdline += ' firmware_class.path=/vendor/firmware'
+    for arg in args.kernel_arg:
+        if not re.fullmatch(r'[A-Za-z0-9_.,:=/-]+', arg): a.error(f'--kernel-arg {arg!r}: one word, no spaces or quotes')
+        cmdline += ' ' + arg
     # For the viewer, whose Bluetooth relay joins the same virtual radio (host/bluetooth.m)
     if args.bluetooth: (out / ('bluetooth-port' if netsim else 'bluetooth-none')).write_text(f'{bt_port}\n' if netsim else '')
 

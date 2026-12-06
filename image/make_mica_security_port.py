@@ -230,12 +230,21 @@ on boot
 ''','vendor_configs_file')
 add('bin/vm-offline-desktop.sh',(R/'scripts/guest_offline_desktop.sh').read_bytes(),'vendor_shell_exec',0o755)
 (O/'offline-desktop.json').write_text(json.dumps({'purpose':'skip first-run setup on fresh userdata','source':'AOSP Provision DefaultActivity provisioning flags','accounts':'none','consumer_onboarding':'not completed'})+'\n')
+kout_env=os.environ.get('GOOGLEBOOK_KERNEL_OUT','')
+if kout_env and Path(kout_env,'firmware').is_dir():
+ fw_root=Path(kout_env)/'firmware'
+ for sub,fn in [('rtw89','rtw8851b_fw-1.bin'),('rtl_bt','rtl8851bu_fw.bin')]:
+  p=fw_root/sub/fn
+  if p.is_file():
+   add(f'firmware/{sub}/{fn}',p.read_bytes(),'vendor_file')
+   new_dirs+=[f'firmware/{sub}']
+ if any(n.startswith('firmware/') for n in files):new_dirs+=['firmware']
 with tarfile.open(O/'overlay.tar','w',format=tarfile.PAX_FORMAT) as t:
  dirs=['.','bin','bin/hw','etc','etc/init','etc/init/hw','etc/selinux','etc/vintf','etc/vintf/manifest','lib64','lib64/hw','lib64/vm_keymint']
  dirs.append('apex')
- dirs+=extra_dirs+new_dirs[1:]
+ dirs+=extra_dirs+sorted(set(new_dirs[1:]),key=lambda d:(d.count('/'),d))
  for n in dirs:
-  m=metadata(raw,'/'+n if n!='.' else '/',off) if n not in new_dirs else {'mode':0o40755,'uid':0,'gid':2000,'mtime':1230768000,'xattrs':{'security.selinux':b'u:object_r:vendor_file:s0' if n.startswith('lib64') else b'u:object_r:vendor_configs_file:s0'}}
+  m=metadata(raw,'/'+n if n!='.' else '/',off) if n not in new_dirs else {'mode':0o40755,'uid':0,'gid':2000,'mtime':1230768000,'xattrs':{'security.selinux':b'u:object_r:vendor_file:s0' if n.startswith(('lib64','firmware')) else b'u:object_r:vendor_configs_file:s0'}}
   ti=tarfile.TarInfo(n);ti.type=tarfile.DIRTYPE;ti.mode=m['mode']&0o7777;ti.uid=m['uid'];ti.gid=m['gid'];ti.mtime=m['mtime']
   ti.pax_headers={} if n=='.' else {'SCHILY.xattr.'+k:v.decode() for k,v in m['xattrs'].items()};t.addfile(ti)
  for n,(b,label,mode) in files.items():

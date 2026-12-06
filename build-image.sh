@@ -33,6 +33,7 @@ ln -s "$WORK/cuttlefish/camera" "$WS/artifacts/cuttlefish-camera"
 ln -s "$(brew --prefix erofs-utils)/bin" "$WS/experiments/erofs-utils/1.9.4/bin"
 ln -s "$(brew --prefix e2fsprogs)/sbin" "$WS/experiments/ext4-tools/e2fsprogs/1.47.4/sbin"
 export GOOGLEBOOK_GUEST_DIR="$GUEST" GOOGLEBOOK_TOOLS_DIR="$TOOLS"
+if [ -d "$WORK/kernel/out/modules" ]; then export GOOGLEBOOK_KERNEL_OUT="$WORK/kernel/out"; fi
 cd "$WS"
 
 say "Kernel and ramdisks from the Googlebook image"
